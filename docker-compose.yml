@@ -1,0 +1,63 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: prestashop-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-prestashop}
+      MYSQL_DATABASE: ${DB_NAME:-prestashop}
+    ports:
+      # Published so PrestaShop can reach DB via host-gateway when bridge ICC is blocked.
+      - "${DB_HOST_PORT:-3306}:3306"
+    volumes:
+      - dbdata:/var/lib/mysql
+    networks:
+      - prestashop_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-prestashop}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  prestashop:
+    image: prestashop/prestashop:9.2.1
+    container_name: prestashop
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "${PS_PORT:-8080}:80"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      # Use host-gateway (not service DNS) for reliable DB access in restricted bridge envs.
+      DB_SERVER: ${DB_SERVER:-host.docker.internal}
+      DB_NAME: ${DB_NAME:-prestashop}
+      DB_USER: root
+      DB_PASSWD: ${MYSQL_ROOT_PASSWORD:-prestashop}
+      # Install is driven by scripts/bootstrap.sh (local language packs; no auto-download).
+      PS_INSTALL_AUTO: "0"
+      PS_DOMAIN: ${PS_DOMAIN:-localhost:8080}
+      # Keep off: the Docker domain updater causes redirect loops behind port-forward.
+      PS_HANDLE_DYNAMIC_DOMAIN: "0"
+      PS_FOLDER_ADMIN: ${PS_FOLDER_ADMIN:-admin-dev}
+      PS_FOLDER_INSTALL: install-dev
+      PS_DEV_MODE: "0"
+      PS_ENABLE_SSL: "0"
+      ADMIN_MAIL: ${ADMIN_MAIL:-admin@example.com}
+      ADMIN_PASSWD: ${ADMIN_PASSWD:-PrestaShop1!}
+    volumes:
+      - psdata:/var/www/html
+      - ./scripts:/opt/seed:ro
+      - ./language-packs:/opt/language-packs:ro
+    networks:
+      - prestashop_network
+
+networks:
+  prestashop_network:
+
+volumes:
+  dbdata:
+  psdata:
