@@ -40,7 +40,8 @@ services:
       # Install is driven by scripts/bootstrap.sh (local language packs; no auto-download).
       PS_INSTALL_AUTO: "0"
       PS_DOMAIN: ${PS_DOMAIN:-localhost:8080}
-      PS_HANDLE_DYNAMIC_DOMAIN: "1"
+      # Keep off: the Docker domain updater causes redirect loops behind port-forward.
+      PS_HANDLE_DYNAMIC_DOMAIN: "0"
       PS_FOLDER_ADMIN: ${PS_FOLDER_ADMIN:-admin-dev}
       PS_FOLDER_INSTALL: install-dev
       PS_DEV_MODE: "0"

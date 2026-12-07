@@ -62,6 +62,8 @@ docker compose down -v       # zatrzymaj i skasuj dane (reinstalacja)
 
 - `DB_SERVER=host.docker.internal` + opublikowany port MySQL omija blokady ICC na niektórych bridge’ach Dockera (np. w podach Kubernetes). Na typowym Docker Desktop możesz ustawić `DB_SERVER=mysql`.
 - Paczki językowe nie są commitowane (`language-packs/*.zip` w `.gitignore`).
+- URL sklepu jest zablokowany na `localhost:8080` (`scripts/fix-shop-url.php`). Dzięki temu FO działa przez port-forward Cursor; dynamiczny updater domen Dockera jest wyłączony (powodował pętlę przekierowań).
+- Jeśli FO znów zacznie przekierowywać w kółko: `docker compose exec -T prestashop php /opt/seed/fix-shop-url.php localhost:8080`
 
 ## Struktura
 

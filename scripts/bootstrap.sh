@@ -115,6 +115,20 @@ if [[ "$ready" -ne 1 ]]; then
   exit 1
 fi
 
+echo "==> Stabilizacja URL sklepu (localhost, bez pętli przekierowań)..."
+docker compose exec -T prestashop php /opt/seed/fix-shop-url.php "${PS_DOMAIN}"
+# Ensure Apache DirectoryIndex is not pointing at the Docker domain updater.
+docker compose exec -T prestashop bash -c '
+  conf="$APACHE_CONFDIR/conf-available/docker-php.conf"
+  if [[ -f "$conf" ]]; then
+    sed -i "s/DirectoryIndex docker_updt_ps_domains.php index.php index.html/DirectoryIndex index.php index.html/g" "$conf"
+  fi
+  if [[ -f /var/www/html/docker_updt_ps_domains.php ]]; then
+    mv -f /var/www/html/docker_updt_ps_domains.php /var/www/html/docker_updt_ps_domains.php.disabled
+  fi
+  apache2ctl -k graceful 2>/dev/null || true
+'
+
 echo "==> Seed produktów-kolorów..."
 docker compose exec -T prestashop php /opt/seed/seed-colors.php
 
@@ -122,5 +136,6 @@ echo
 echo "Sklep gotowy:"
 echo "  Front office:  http://localhost:${PS_PORT}/"
 echo "  Back office:   http://localhost:${PS_PORT}/${PS_FOLDER_ADMIN}/"
+echo "  Kolory:        http://localhost:${PS_PORT}/3-kolory"
 echo "  Admin email:   ${ADMIN_MAIL}"
 echo "  Hasło admina:  (wartość ADMIN_PASSWD z pliku .env)"
